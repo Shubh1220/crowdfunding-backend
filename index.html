@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TrustFund – Crowdfunding Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,700;0,900;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf7f2;
+    --surface: #ffffff;
+    --text: #1a1209;
+    --muted: #6b5e4e;
+    --accent: #e85d26;
+    --accent2: #2563eb;
+    --border: #e8e0d5;
+    --card: #fff;
+    --success: #16a34a;
+    --warning: #d97706;
+    --radius: 16px;
+  }
+  .dark {
+    --bg: #0f0e0b;
+    --surface: #1a1812;
+    --text: #f5f0e8;
+    --muted: #a09080;
+    --accent: #ff6b35;
+    --accent2: #60a5fa;
+    --border: #2a2620;
+    --card: #1f1c16;
+    --success: #22c55e;
+    --warning: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s, color 0.3s;
+    min-height: 100vh;
+  }
+  h1, h2, h3, .display { font-family: 'Fraunces', serif; }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  .animate-fade-up { animation: fadeUp 0.5s ease both; }
+  .animate-slide-in { animation: slideIn 0.3s ease both; }
+  
+  /* Layout */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  
+  /* Nav */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .nav-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; max-width: 1200px; margin: 0 auto;
+  }
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-size: 24px; font-weight: 900;
+    color: var(--accent);
+    cursor: pointer; user-select: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo span { color: var(--text); }
+  .nav-links { display: flex; align-items: center; gap: 8px; }
+  
+  /* Buttons */
+  .btn {
+    padding: 10px 20px; border-radius: 99px; border: none;
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 14px;
+    cursor: pointer; transition: all 0.2s; display: inline-flex;
+    align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,93,38,0.3); }
+  .btn-secondary {
+    background: transparent; color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-ghost {
+    background: transparent; color: var(--muted); padding: 10px 14px;
+  }
+  .btn-ghost:hover { color: var(--text); background: var(--border); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-lg { padding: 14px 28px; font-size: 16px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); transform: translateY(-2px); }
+  
+  /* Forms */
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-input, .form-textarea, .form-select {
+    padding: 12px 16px; border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none; width: 100%;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232,93,38,0.15);
+  }
+  .form-textarea { resize: vertical; min-height: 100px; }
+  
+  /* Progress bar */
+  .progress-track {
+    background: var(--border); border-radius: 99px; height: 8px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--warning));
+    transition: width 1s ease;
+  }
+  
+  /* Badge */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
+  }
+  .badge-orange { background: rgba(232,93,38,0.12); color: var(--accent); }
+  .badge-blue { background: rgba(37,99,235,0.1); color: var(--accent2); }
+  .badge-green { background: rgba(22,163,74,0.1); color: var(--success); }
+  .badge-gray { background: var(--border); color: var(--muted); }
+  
+  /* Avatar */
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--warning));
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 14px; flex-shrink: 0;
+  }
+  
+  /* Grid */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  @media (max-width: 768px) {
+    .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .nav-links .btn-secondary { display: none; }
+  }
+  
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 24px;
+    backdrop-filter: blur(4px);
+  }
+  .modal {
+    background: var(--surface); border-radius: 24px;
+    width: 100%; max-width: 480px;
+    max-height: 90vh; overflow-y: auto;
+    animation: fadeUp 0.3s ease;
+    padding: 32px;
+  }
+  .modal-lg { max-width: 680px; }
+  
+  /* Toast */
+  .toast-container {
+    position: fixed; top: 80px; right: 20px; z-index: 300;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 500;
+    max-width: 320px;
+  }
+  .toast-success { border-left: 4px solid var(--success); }
+  .toast-error { border-left: 4px solid #ef4444; }
+  .toast-info { border-left: 4px solid var(--accent2); }
+  
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 12px; padding: 4px; }
+  .tab {
+    flex: 1; padding: 10px 16px; border-radius: 8px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  
+  /* Stat */
+  .stat-card { padding: 24px; }
+  .stat-value { font-family: 'Fraunces', serif; font-size: 36px; font-weight: 700; }
+  .stat-label { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  
+  /* Search bar */
+  .search-bar {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 99px; padding: 8px 16px; flex: 1; max-width: 400px;
+  }
+  .search-bar input {
+    border: none; background: transparent; outline: none;
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    color: var(--text); flex: 1;
+  }
+  
+  /* Hero */
+  .hero {
+    padding: 80px 24px;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(232,93,38,0.08), transparent);
+    text-align: center;
+  }
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900; line-height: 1;
+    margin-bottom: 24px;
+  }
+  .hero-title em { color: var(--accent); font-style: italic; }
+  .hero-subtitle { font-size: 18px; color: var(--muted); max-width: 520px; margin: 0 auto 40px; line-height: 1.6; }
+
+  /* Project image placeholder */
+  .proj-thumb {
+    width: 100%; height: 200px; object-fit: cover;
+    background: linear-gradient(135deg, var(--border), var(--bg));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+  }
+  
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  
+  /* Section */
+  section { padding: 60px 0; }
+  
+  /* Reward card */
+  .reward-card {
+    border: 2px solid var(--border); border-radius: 16px;
+    padding: 20px; cursor: pointer; transition: all 0.2s;
+  }
+  .reward-card:hover, .reward-card.selected { border-color: var(--accent); background: rgba(232,93,38,0.04); }
+  
+  /* Comment */
+  .comment { display: flex; gap: 12px; margin-bottom: 20px; }
+  .comment-body { background: var(--bg); border-radius: 12px; padding: 14px 16px; flex: 1; }
+  
+  /* Switch */
+  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .switch-track {
+    width: 44px; height: 24px; border-radius: 99px;
+    background: var(--border); position: relative; transition: background 0.2s;
+  }
+  .switch-track.on { background: var(--accent); }
+  .switch-thumb {
+    width: 20px; height: 20px; border-radius: 50%; background: white;
+    position: absolute; top: 2px; left: 2px; transition: transform 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .switch-track.on .switch-thumb { transform: translateX(20px); }
+
+  /* Milestone */
+  .milestone {
+    display: flex; gap: 16px; align-items: flex-start;
+    padding: 16px 0; border-bottom: 1px solid var(--border);
+  }
+  .milestone-dot {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+  }
+  .milestone-dot.complete { background: var(--success); color: white; }
+  .milestone-dot.active { background: var(--accent); color: white; }
+  .milestone-dot.pending { background: var(--border); color: var(--muted); }
+
+  /* Sidebar */
+  .sidebar { 
+    position: sticky; top: 80px; 
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+  }
+  
+  /* Chart bar */
+  .chart-bar {
+    display: flex; align-items: flex-end; gap: 6px; height: 80px;
+    margin-top: 8px;
+  }
+  .chart-bar-item {
+    flex: 1; border-radius: 4px 4px 0 0;
+    background: linear-gradient(to top, var(--accent), var(--warning));
+    transition: height 0.5s ease;
+    cursor: pointer; position: relative;
+  }
+  .chart-bar-item:hover::after {
+    content: attr(data-label);
+    position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); font-size: 11px; padding: 3px 6px;
+    border-radius: 4px; white-space: nowrap;
+  }
+  
+  /* Notification dot */
+  .notif-dot {
+    width: 8px; height: 8px; background: var(--accent); border-radius: 50%;
+    position: absolute; top: 6px; right: 6px;
+  }
+  
+  /* Skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, var(--border) 25%, var(--bg) 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  
+  /* Page transition */
+  .page { animation: fadeUp 0.4s ease; }
+  
+  /* Dropdown */
+  .dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 8px; min-width: 200px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.12);
+    animation: fadeUp 0.2s ease; z-index: 150;
+  }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; transition: background 0.15s;
+  }
+  .dropdown-item:hover { background: var(--bg); }
+  
+  /* Star rating */
+  .stars { display: flex; gap: 2px; }
+  .star { font-size: 16px; cursor: pointer; transition: transform 0.1s; }
+  .star:hover { transform: scale(1.2); }
+  
+  /* Social share */
+  .social-btn {
+    padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .social-btn:hover { border-color: var(--accent); color: var(--accent); }
+  
+  /* Category pill */
+  .category-pill {
+    padding: 6px 16px; border-radius: 99px; font-size: 13px; font-weight: 500;
+    border: 1.5px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .category-pill:hover, .category-pill.active {
+    border-color: var(--accent); color: var(--accent); background: rgba(232,93,38,0.06);
+  }
+  
+  /* Scrollable row */
+  .scroll-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .scroll-row::-webkit-scrollbar { height: 3px; }
+  
+  /* Impact metric */
+  .impact-metric { text-align: center; padding: 20px; }
+  .impact-value { font-family: 'Fraunces', serif; font-size: 42px; font-weight: 900; color: var(--accent); }
+  .impact-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  
+  /* AI chip */
+  .ai-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: white; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    animation: pulse 2s infinite;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── Mock Data ──────────────────────────────────────────────────────────────
+const CATEGORIES = ['All','Tech','Art','Music','Film','Games','Food','Fashion','Science','Social'];
+
+const MOCK_PROJECTS = [
+  { id:1, title:'EcoWatch – Solar-Powered Smart Monitor', category:'Tech', emoji:'🌱', creator:'Priya Sharma', raised:84200, goal:100000, backers:1243, daysLeft:18, description:'A revolutionary solar-powered environmental monitoring device that tracks air quality, temperature, and more in real-time.', tags:['Sustainable','IoT','Environment'], featured:true, milestones:[{label:'Prototype Ready',pct:25,done:true},{label:'Beta Testing',pct:50,done:true},{label:'Manufacturing',pct:75,done:false},{label:'Shipping',pct:100,done:false}], updates:3 },
+  { id:2, title:'Luminary – AI Composition Tool for Musicians', category:'Music', emoji:'🎵', creator:'James Okafor', raised:47800, goal:60000, backers:892, daysLeft:12, description:'Let AI be your creative partner. Luminary analyzes your musical style and generates compositions that sound just like you — but better.', tags:['AI','Music','Creativity'], featured:true, milestones:[{label:'Alpha Release',pct:33,done:true},{label:'Beta & Feedback',pct:66,done:false},{label:'Launch',pct:100,done:false}], updates:5 },
+  { id:3, title:'The Last Glacier – Documentary Film', category:'Film', emoji:'🎬', creator:'Mei Tanaka', raised:31000, goal:50000, backers:576, daysLeft:25, description:'A breathtaking documentary following the world\'s last remaining glaciers before climate change erases them forever.', tags:['Documentary','Climate','Cinema'], featured:false, milestones:[{label:'Pre-Production',pct:40,done:true},{label:'Filming',pct:70,done:false},{label:'Post-Production',pct:100,done:false}], updates:2 },
+  { id:4, title:'Mycelium Board Game', category:'Games', emoji:'🍄', creator:'Alex Reyes', raised:22100, goal:15000, backers:443, daysLeft:8, description:'A strategic board game inspired by the underground network of fungi. Already 147% funded!', tags:['Tabletop','Strategy','Nature'], featured:false, milestones:[{label:'Design Final',pct:50,done:true},{label:'Manufacturing',pct:100,done:true}], updates:8 },
+  { id:5, title:'Nomad Kitchen – Portable Cooking Lab', category:'Food', emoji:'🍳', creator:'Sofia Müller', raised:18500, goal:40000, backers:321, daysLeft:33, description:'A compact, all-in-one cooking system for travelers, campers, and adventurers who refuse to eat badly.', tags:['Outdoor','Cooking','Design'], featured:false, milestones:[{label:'Concept',pct:25,done:true},{label:'Prototype',pct:50,done:false},{label:'Production',pct:100,done:false}], updates:1 },
+  { id:6, title:'Chromaweave – Sustainable Fashion AI', category:'Fashion', emoji:'👗', creator:'Amara Diallo', raised:55000, goal:70000, backers:967, daysLeft:21, description:'AI-designed sustainable fashion that creates zero waste. Every garment is unique, generated by your personal style DNA.', tags:['Fashion','AI','Sustainability'], featured:true, milestones:[{label:'Design Engine',pct:30,done:true},{label:'Pilot Collection',pct:60,done:true},{label:'Scale',pct:100,done:false}], updates:4 },
+];
+
+const MOCK_SUCCESS_STORIES = [
+  { title:'NeuraLink Headphones', raised:'$2.4M', backers:'18K', img:'🎧', quote:'FundForge changed everything for us.' },
+  { title:'Bloom Smart Garden', raised:'$890K', backers:'7.2K', img:'🌿', quote:'Our community believed in us from day one.' },
+  { title:'Pixel Art Studio App', raised:'$340K', backers:'4.1K', img:'🎨', quote:'The milestone system kept us accountable.' },
+];
+
+const REWARDS = [
+  { id:1, label:'Supporter', amount:10, desc:'Digital thank-you card + name in credits', icon:'💙', count:543 },
+  { id:2, label:'Backer', amount:50, desc:'All above + early access beta', icon:'⭐', count:234 },
+  { id:3, label:'Champion', amount:150, desc:'All above + limited merchandise pack', icon:'🏆', count:89 },
+  { id:4, label:'Founder', amount:500, desc:'All above + 1:1 call with creator + lifetime license', icon:'👑', count:21 },
+];
+
+// ─── Utils ───────────────────────────────────────────────────────────────────
+const pct = (r, g) => Math.min(100, Math.round((r / g) * 100));
+const fmt = n => n >= 1000 ? `$${(n/1000).toFixed(1)}K` : `$${n}`;
+const fmtN = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n);
+
+// ─── API layer ────────────────────────────────────────────────────────────────
+// Points at the backend built earlier. Change this if you deploy the API
+// somewhere other than localhost (e.g. your Render URL).
+const API_BASE = 'http://localhost:5000/api';
+
+async function apiFetch(path, options = {}) {
+  const token = localStorage.getItem('ff_token');
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch (networkErr) {
+    throw new Error('Cannot reach the backend. Is `npm run dev` running on port 5000?');
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'Something went wrong');
+  return data;
+}
+
+// Maps a Mongoose project document (from the API) into the flatter shape
+// this UI was originally built around (p.raised, p.goal, m.pct, etc.)
+function normalizeProject(p) {
+  return {
+    id: p._id,
+    title: p.title,
+    category: p.category,
+    emoji: p.emoji || '🚀',
+    creator: p.creator?.name || 'Unknown',
+    creatorId: p.creator?._id,
+    raised: p.raisedAmount || 0,
+    goal: p.goalAmount,
+    backers: p.backersCount || 0,
+    daysLeft: p.daysLeft ?? 30,
+    description: p.description,
+    tags: p.tags || [],
+    featured: !!p.featured,
+    milestones: (p.milestones || []).map(m => ({ label: m.label, pct: m.percentage, done: m.done })),
+    rewards: (p.rewards || []).map(r => ({ id: r._id, label: r.label, amount: r.amount, desc: r.description, icon: '🎁', count: r.claimedCount || 0 })),
+    updates: p.updatesCount || 0,
+  };
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+const ToastContext = React.createContext(null);
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const addToast = useCallback((msg, type='info') => {
+    const id = Date.now();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+  }, []);
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  return (
+    <ToastContext.Provider value={addToast}>
+      {children}
+      <div className="toast-container">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast toast-${t.type}`}>
+            <span style={{fontWeight:700}}>{icons[t.type]}</span>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+const useToast = () => React.useContext(ToastContext);
+
+// ─── App State ────────────────────────────────────────────────────────────────
+function App() {
+  const [dark, setDark] = useState(false);
+  const [page, setPage] = useState('home');
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem('ff_token'));
+  const [authModal, setAuthModal] = useState(null); // 'login' | 'register'
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [createModal, setCreateModal] = useState(false);
+  const [fundModal, setFundModal] = useState(null);
+  const [projects, setProjects] = useState(MOCK_PROJECTS);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [navDropdown, setNavDropdown] = useState(false);
+
+  const navigate = (p, proj=null) => {
+    setSelectedProject(proj);
+    setPage(p);
+    window.scrollTo({top:0, behavior:'smooth'});
+  };
+
+  useEffect(() => {
+    document.body.className = dark ? 'dark' : '';
+  }, [dark]);
+
+  // Load real projects from the API on first render. Falls back to the
+  // built-in mock data (already in state) if the backend isn't running,
+  // so the page still looks alive during setup/demo.
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await apiFetch('/projects?limit=50');
+        setProjects(data.projects.map(normalizeProject));
+      } catch (err) {
+        console.warn('Falling back to demo data —', err.message);
+      } finally {
+        setProjectsLoaded(true);
+      }
+    })();
+  }, []);
+
+  // If a token is already saved (from a previous visit), restore the session.
+  useEffect(() => {
+    if (!token) return;
+    apiFetch('/auth/me')
+      .then(data => setUser(data.user))
+      .catch(() => { localStorage.removeItem('ff_token'); setToken(null); });
+  }, [token]);
+
+  const signOut = () => {
+    localStorage.removeItem('ff_token');
+    setToken(null);
+    setUser(null);
+    setNavDropdown(false);
+    navigate('home');
+  };
+
+  // Called by AuthModal — does the real register/login API call.
+  const handleAuth = async (mode, form) => {
+    const path = mode === 'login' ? '/auth/login' : '/auth/register';
+    const body = mode === 'login'
+      ? { email: form.email, password: form.password }
+      : { name: form.name, email: form.email, password: form.password, role: form.role };
+    const data = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+    localStorage.setItem('ff_token', data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return data.user;
+  };
+
+  // Called by CreateProjectModal — posts to the real API and prepends the result.
+  const handleCreateProject = async (form) => {
+    const body = {
+      title: form.title,
+      category: form.category,
+      description: form.description,
+      goalAmount: parseInt(form.goal) || 10000,
+      durationDays: parseInt(form.days) || 30,
+      emoji: form.emoji,
+      tags: form.tags,
+    };
+    const data = await apiFetch('/projects', { method: 'POST', body: JSON.stringify(body) });
+    setProjects(prev => [normalizeProject(data.project), ...prev]);
+    setCreateModal(false);
+  };
+
+  // Called by FundModal — creates a Razorpay order, opens checkout, then verifies.
+  const handleFund = async (project, amount, rewardId) => {
+    const order = await apiFetch('/donations/order', {
+      method: 'POST',
+      body: JSON.stringify({ projectId: project.id, amount, rewardId }),
+    });
+
+    // Load the Razorpay checkout script once, then open the payment popup.
+    await new Promise((resolve, reject) => {
+      if (window.Razorpay) return resolve();
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load Razorpay checkout'));
+      document.body.appendChild(script);
+    });
+
+    return new Promise((resolve, reject) => {
+      const rzp = new window.Razorpay({
+        key: order.key,
+        amount: order.order.amount,
+        currency: order.order.currency,
+        order_id: order.order.id,
+        name: 'FundForge',
+        description: project.title,
+        prefill: { name: user?.name, email: user?.email },
+        handler: async (response) => {
+          try {
+            const verifyRes = await apiFetch('/donations/verify', {
+              method: 'POST',
+              body: JSON.stringify({
+                donationId: order.donationId,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            setProjects(prev => prev.map(p => p.id === project.id ? normalizeProject(verifyRes.project) : p));
+            resolve(verifyRes);
+          } catch (err) {
+            reject(err);
+          }
+        },
+        modal: { ondismiss: () => reject(new Error('Payment cancelled')) },
+        theme: { color: '#e85d26' },
+      });
+      rzp.open();
+    });
+  };
+
+
+  return (
+    <ToastProvider>
+      <nav>
+        <div className="nav-inner">
+          <div className="logo" onClick={() => navigate('home')}>
+            🔥<span>Fund</span>Forge
+          </div>
+          <div style={{flex:1, maxWidth:400, margin:'0 24px'}}>
+            {(page === 'home' || page === 'discover') && (
+              <SearchBar onSearch={() => navigate('discover')} />
+            )}
+          </div>
+          <div className="nav-links">
+            <button className="btn btn-ghost btn-sm" onClick={() => navigate('discover')}>Discover</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => navigate('success')}>Stories</button>
+            {user && <button className="btn btn-ghost btn-sm" onClick={() => navigate('dashboard')}>Dashboard</button>}
+            <button className="btn btn-ghost btn-sm" onClick={() => setDark(d=>!d)} title="Toggle dark mode">
+              {dark ? '☀️' : '🌙'}
+            </button>
+            {user ? (
+              <div style={{position:'relative'}}>
+                <div className="avatar" style={{cursor:'pointer'}} onClick={() => setNavDropdown(d=>!d)}>
+                  {user.name[0]}
+                </div>
+                {navDropdown && (
+                  <div className="dropdown">
+                    <div style={{padding:'8px 12px 12px', borderBottom:'1px solid var(--border)', marginBottom:8}}>
+                      <div style={{fontWeight:600}}>{user.name}</div>
+                      <div style={{fontSize:13, color:'var(--muted)'}}>{user.email}</div>
+                    </div>
+                    <div className="dropdown-item" onClick={() => { navigate('dashboard'); setNavDropdown(false); }}>📊 Dashboard</div>
+                    <div className="dropdown-item" onClick={() => { navigate('impact'); setNavDropdown(false); }}>🌟 Impact Report</div>
+                    <div className="dropdown-item" onClick={signOut}>🚪 Sign Out</div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <button className="btn btn-secondary btn-sm" onClick={() => setAuthModal('login')}>Log In</button>
+                <button className="btn btn-primary btn-sm" onClick={() => setAuthModal('register')}>Sign Up</button>
+              </>
+            )}
+            {user && <button className="btn btn-primary btn-sm" onClick={() => setCreateModal(true)}>+ New Project</button>}
+          </div>
+        </div>
+      </nav>
+
+      <main>
+        {page === 'home' && <HomePage projects={projects} onDiscover={() => navigate('discover')} onProject={p => navigate('project', p)} onLogin={() => setAuthModal('login')} user={user} />}
+        {page === 'discover' && <DiscoverPage projects={projects} onProject={p => navigate('project', p)} />}
+        {page === 'project' && selectedProject && <ProjectPage project={selectedProject} user={user} onFund={() => setFundModal(selectedProject)} onLogin={() => setAuthModal('login')} onBack={() => navigate('discover')} />}
+        {page === 'dashboard' && user && <DashboardPage user={user} projects={projects} onProject={p => navigate('project', p)} />}
+        {page === 'impact' && <ImpactPage user={user} />}
+        {page === 'success' && <SuccessStoriesPage onDiscover={() => navigate('discover')} />}
+      </main>
+
+      {/* Modals */}
+      {authModal && <AuthModal mode={authModal} onClose={() => setAuthModal(null)} onSubmit={handleAuth} onSuccess={() => setAuthModal(null)} />}
+      {createModal && user && <CreateProjectModal onClose={() => setCreateModal(false)} onSubmit={handleCreateProject} />}
+      {fundModal && <FundModal project={fundModal} user={user} onClose={() => setFundModal(null)} onFund={handleFund} />}
+    </ToastProvider>
+  );
+}
+
+// ─── Search Bar ───────────────────────────────────────────────────────────────
+function SearchBar({ onSearch }) {
+  return (
+    <div className="search-bar">
+      <span style={{color:'var(--muted)'}}>🔍</span>
+      <input placeholder="Search projects..." onKeyDown={e => e.key==='Enter' && onSearch()} />
+    </div>
+  );
+}
+
+// ─── Home Page ────────────────────────────────────────────────────────────────
+function HomePage({ projects, onDiscover, onProject, onLogin, user }) {
+  const featured = projects.filter(p => p.featured).slice(0, 3);
+  const trending = [...projects].sort((a,b) => b.backers - a.backers).slice(0, 3);
+
+  return (
+    <div className="page">
+      {/* Hero */}
+      <div className="hero">
+        <div className="container">
+          <div className="ai-chip" style={{marginBottom:20}}>✨ AI-Powered Recommendations</div>
+          <h1 className="hero-title">Fund <em>Ideas</em><br/>That Matter</h1>
+          <p className="hero-subtitle">Join thousands of creators and backers building the future together — with full transparency, milestone-based funding, and real impact reporting.</p>
+          <div style={{display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap'}}>
+            <button className="btn btn-primary btn-lg" onClick={onDiscover}>Explore Projects →</button>
+            {!user && <button className="btn btn-secondary btn-lg" onClick={onLogin}>Start a Project</button>}
+          </div>
+          {/* Stats */}
+          <div style={{display:'flex', gap:48, justifyContent:'center', marginTop:60, flexWrap:'wrap'}}>
+            {[['$14.2M','Total Raised'],['8,400+','Projects Funded'],['142K+','Community Backers'],['94%','Success Rate']].map(([v,l]) => (
+              <div key={l} style={{textAlign:'center'}}>
+                <div style={{fontFamily:'Fraunces, serif', fontSize:32, fontWeight:900, color:'var(--accent)'}}>{v}</div>
+                <div style={{fontSize:13, color:'var(--muted)'}}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* AI Recommendations */}
+      <section>
+        <div className="container">
+          <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:28}}>
+            <div>
+              <div className="ai-chip" style={{marginBottom:8}}>🤖 AI Picks For You</div>
+              <h2 style={{fontSize:28}}>Recommended Projects</h2>
+            </div>
+            <button className="btn btn-secondary" onClick={onDiscover}>View All</button>
+          </div>
+          <div className="grid-3">
+            {featured.map((p, i) => <ProjectCard key={p.id} project={p} onClick={() => onProject(p)} delay={i*100} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* Trending */}
+      <section style={{background:'var(--surface)', padding:'60px 0'}}>
+        <div className="container">
+          <h2 style={{fontSize:28, marginBottom:28}}>🔥 Trending Now</h2>
+          <div className="grid-3">
+            {trending.map((p, i) => <ProjectCard key={p.id} project={p} onClick={() => onProject(p)} delay={i*100} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* How it Works */}
+      <section>
+        <div className="container">
+          <h2 style={{fontSize:36, marginBottom:48, textAlign:'center'}}>How FundForge Works</h2>
+          <div className="grid-3">
+            {[
+              {icon:'🚀', step:'01', title:'Create Your Project', desc:'Set your funding goal, timeline, milestones, and backer rewards in minutes.'},
+              {icon:'🌍', step:'02', title:'Build Your Community', desc:'Share your story. Our AI helps connect you with the right backers who care about your mission.'},
+              {icon:'💰', step:'03', title:'Receive Milestone Funds', desc:'Funds are released as you hit milestones — keeping you accountable and backers confident.'},
+            ].map((item, i) => (
+              <div key={i} className="card" style={{padding:28, animationDelay:`${i*100}ms`}}>
+                <div style={{fontSize:48, marginBottom:16}}>{item.icon}</div>
+                <div style={{fontSize:12, fontWeight:700, color:'var(--accent)', letterSpacing:'0.1em', marginBottom:8}}>STEP {item.step}</div>
+                <h3 style={{marginBottom:12}}>{item.title}</h3>
+                <p style={{color:'var(--muted)', lineHeight:1.6}}>{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section style={{background:'linear-gradient(135deg, var(--accent), var(--warning))', padding:'80px 24px', textAlign:'center'}}>
+        <h2 style={{fontFamily:'Fraunces, serif', fontSize:48, color:'white', marginBottom:16}}>Ready to Change the World?</h2>
+        <p style={{color:'rgba(255,255,255,0.85)', fontSize:18, marginBottom:32}}>Start your project today and join thousands of changemakers.</p>
+        <button className="btn btn-lg" style={{background:'white', color:'var(--accent)'}} onClick={onLogin}>Launch Your Project →</button>
+      </section>
+    </div>
+  );
+}
+
+// ─── Project Card ─────────────────────────────────────────────────────────────
+function ProjectCard({ project: p, onClick, delay = 0 }) {
+  const progress = pct(p.raised, p.goal);
+  return (
+    <div className="card animate-fade-up" style={{animationDelay:`${delay}ms`, cursor:'pointer'}} onClick={onClick}>
+      <div className="proj-thumb" style={{fontSize:64}}>{p.emoji}</div>
+      <div style={{padding:'20px'}}>
+        <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10}}>
+          <span className="badge badge-orange">{p.category}</span>
+          {p.daysLeft <= 10 && <span className="badge badge-gray">⏰ {p.daysLeft}d left</span>}
+          {progress >= 100 && <span className="badge badge-green">✓ Funded!</span>}
+        </div>
+        <h3 style={{marginBottom:6, lineHeight:1.3}}>{p.title}</h3>
+        <p style={{fontSize:13, color:'var(--muted)', marginBottom:16, lineHeight:1.5, display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden'}}>{p.description}</p>
+        <div className="progress-track" style={{marginBottom:10}}>
+          <div className="progress-fill" style={{width:`${progress}%`}} />
+        </div>
+        <div style={{display:'flex', justifyContent:'space-between', fontSize:13}}>
+          <div><span style={{fontWeight:700, color:'var(--accent)'}}>{fmt(p.raised)}</span> <span style={{color:'var(--muted)'}}>raised</span></div>
+          <div style={{color:'var(--muted)'}}><strong style={{color:'var(--text)'}}>{progress}%</strong> of {fmt(p.goal)}</div>
+        </div>
+        <div style={{display:'flex', gap:16, marginTop:10, fontSize:13, color:'var(--muted)'}}>
+          <span>👤 {fmtN(p.backers)} backers</span>
+          <span>📅 {p.daysLeft} days left</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Discover Page ────────────────────────────────────────────────────────────
+function DiscoverPage({ projects, onProject }) {
+  const [cat, setCat] = useState('All');
+  const [sort, setSort] = useState('trending');
+  const [query, setQuery] = useState('');
+
+  const filtered = projects.filter(p => {
+    const matchCat = cat === 'All' || p.category === cat;
+    const matchQ = query === '' || p.title.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase());
+    return matchCat && matchQ;
+  }).sort((a,b) => {
+    if (sort === 'trending') return b.backers - a.backers;
+    if (sort === 'newest') return b.id - a.id;
+    if (sort === 'ending') return a.daysLeft - b.daysLeft;
+    if (sort === 'funded') return pct(b.raised,b.goal) - pct(a.raised,a.goal);
+    return 0;
+  });
+
+  return (
+    <div className="page">
+      <section>
+        <div className="container">
+          <h1 style={{fontSize:42, marginBottom:8}}>Discover Projects</h1>
+          <p style={{color:'var(--muted)', marginBottom:32}}>Explore {projects.length} amazing projects looking for support</p>
+          
+          {/* Filters */}
+          <div style={{display:'flex', gap:12, alignItems:'center', marginBottom:24, flexWrap:'wrap'}}>
+            <div className="search-bar" style={{maxWidth:300}}>
+              <span>🔍</span>
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search projects..." />
+            </div>
+            <select className="form-select" style={{width:'auto'}} value={sort} onChange={e => setSort(e.target.value)}>
+              <option value="trending">🔥 Trending</option>
+              <option value="newest">✨ Newest</option>
+              <option value="ending">⏰ Ending Soon</option>
+              <option value="funded">📈 Most Funded</option>
+            </select>
+          </div>
+          
+          <div className="scroll-row" style={{marginBottom:28}}>
+            {CATEGORIES.map(c => (
+              <button key={c} className={`category-pill ${cat===c?'active':''}`} onClick={() => setCat(c)}>{c}</button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <div style={{textAlign:'center', padding:'80px 0', color:'var(--muted)'}}>
+              <div style={{fontSize:48, marginBottom:16}}>🔍</div>
+              <p>No projects found. Try adjusting your filters.</p>
+            </div>
+          ) : (
+            <div className="grid-3">
+              {filtered.map((p, i) => <ProjectCard key={p.id} project={p} onClick={() => onProject(p)} delay={i*50} />)}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ─── Project Page ─────────────────────────────────────────────────────────────
+function ProjectPage({ project: p, user, onFund, onLogin, onBack }) {
+  const [tab, setTab] = useState('story');
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(true);
+  const [newComment, setNewComment] = useState('');
+  const [postingComment, setPostingComment] = useState(false);
+  const [selectedReward, setSelectedReward] = useState(null);
+  const toast = useToast();
+  const progress = pct(p.raised, p.goal);
+  const projectRewards = (p.rewards && p.rewards.length) ? p.rewards : REWARDS;
+
+  const timeAgo = (iso) => {
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
+
+  // Load real comments for this project from the API.
+  useEffect(() => {
+    setCommentsLoading(true);
+    apiFetch(`/comments/${p.id}`)
+      .then(data => setComments(data.comments.map(c => ({
+        id: c._id,
+        author: c.user?.name || 'Unknown',
+        text: c.text,
+        time: timeAgo(c.createdAt),
+      }))))
+      .catch(err => console.warn('Could not load comments —', err.message))
+      .finally(() => setCommentsLoading(false));
+  }, [p.id]);
+
+  const share = (platform) => {
+    toast(`Shared on ${platform}! 🚀`, 'success');
+  };
+
+  const addComment = async () => {
+    if (!newComment.trim()) return;
+    if (!user) { toast('Please log in to comment', 'error'); return; }
+    setPostingComment(true);
+    try {
+      const data = await apiFetch(`/comments/${p.id}`, {
+        method: 'POST',
+        body: JSON.stringify({ text: newComment }),
+      });
+      setComments(prev => [{
+        id: data.comment._id,
+        author: data.comment.user?.name || user.name,
+        text: data.comment.text,
+        time: 'Just now',
+      }, ...prev]);
+      setNewComment('');
+      toast('Comment posted!', 'success');
+    } catch (err) {
+      toast(err.message || 'Could not post comment', 'error');
+    } finally {
+      setPostingComment(false);
+    }
+  };
+
+  return (
+    <div className="page">
+      <div className="container" style={{padding:'40px 24px'}}>
+        <button className="btn btn-ghost" onClick={onBack} style={{marginBottom:24}}>← Back to projects</button>
+        
+        <div style={{display:'grid', gridTemplateColumns:'1fr 380px', gap:40, alignItems:'start'}}>
+          <div>
+            {/* Hero */}
+            <div style={{background:'var(--surface)', border:'1px solid var(--border)', borderRadius:24, overflow:'hidden', marginBottom:28}}>
+              <div className="proj-thumb" style={{height:300, fontSize:100}}>{p.emoji}</div>
+              <div style={{padding:28}}>
+                <div style={{display:'flex', gap:8, marginBottom:12, flexWrap:'wrap'}}>
+                  <span className="badge badge-orange">{p.category}</span>
+                  {p.tags.map(t => <span key={t} className="badge badge-gray">{t}</span>)}
+                  {p.featured && <span className="badge badge-blue">⭐ Featured</span>}
+                </div>
+                <h1 style={{fontSize:32, marginBottom:8, lineHeight:1.2}}>{p.title}</h1>
+                <div style={{display:'flex', alignItems:'center', gap:10, color:'var(--muted)', marginBottom:16}}>
+                  <div className="avatar" style={{width:28, height:28, fontSize:12}}>{p.creator[0]}</div>
+                  <span>by <strong style={{color:'var(--text)'}}>{p.creator}</strong></span>
+                  {p.updates > 0 && <span className="badge badge-green">📝 {p.updates} updates</span>}
+                </div>
+                {/* Social Share */}
+                <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+                  {[['𝕏 Twitter','twitter'],['📘 Facebook','Facebook'],['💼 LinkedIn','LinkedIn'],['🔗 Copy Link','link']].map(([label, platform]) => (
+                    <button key={platform} className="social-btn" onClick={() => share(platform)}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="tabs" style={{marginBottom:24}}>
+              {[['story','📖 Story'],['milestones','🎯 Milestones'],['rewards','🎁 Rewards'],['community','💬 Community']].map(([v,l]) => (
+                <button key={v} className={`tab ${tab===v?'active':''}`} onClick={() => setTab(v)}>{l}</button>
+              ))}
+            </div>
+
+            {tab === 'story' && (
+              <div className="card" style={{padding:28}}>
+                <h2 style={{marginBottom:16}}>About This Project</h2>
+                <p style={{lineHeight:1.8, color:'var(--muted)'}}>{p.description}</p>
+                <p style={{lineHeight:1.8, color:'var(--muted)', marginTop:16}}>Our team has been working for 18 months to bring this vision to life. Every dollar you contribute brings us one step closer to changing the world. We believe in transparency and will provide regular updates at every milestone.</p>
+              </div>
+            )}
+
+            {tab === 'milestones' && (
+              <div className="card" style={{padding:28}}>
+                <h2 style={{marginBottom:20}}>Project Milestones</h2>
+                <p style={{color:'var(--muted)', marginBottom:24}}>Funds are released to the creator as milestones are achieved, ensuring accountability and transparency.</p>
+                {p.milestones.map((m, i) => (
+                  <div key={i} className="milestone">
+                    <div className={`milestone-dot ${m.done ? 'complete' : i === p.milestones.findIndex(x=>!x.done) ? 'active' : 'pending'}`}>
+                      {m.done ? '✓' : i+1}
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontWeight:600, marginBottom:4}}>{m.label}</div>
+                      <div style={{fontSize:13, color:'var(--muted)'}}>Funds released at {m.pct}% of goal ({fmt(p.goal * m.pct/100)})</div>
+                      {m.done && <div style={{color:'var(--success)', fontSize:13, marginTop:4}}>✓ Completed — Funds released</div>}
+                    </div>
+                    <div className={`badge ${m.done ? 'badge-green' : 'badge-gray'}`}>{m.done ? 'Done' : 'Pending'}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab === 'rewards' && (
+              <div>
+                <h2 style={{marginBottom:20}}>Backer Rewards</h2>
+                <div style={{display:'flex', flexDirection:'column', gap:12}}>
+                  {projectRewards.map(r => (
+                    <div key={r.id} className={`reward-card ${selectedReward?.id===r.id?'selected':''}`} onClick={() => setSelectedReward(r)}>
+                      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+                        <div>
+                          <div style={{fontSize:24, marginBottom:6}}>{r.icon}</div>
+                          <div style={{fontWeight:700, marginBottom:4}}>{r.label}</div>
+                          <div style={{color:'var(--muted)', fontSize:14, marginBottom:8}}>{r.desc}</div>
+                          <div style={{fontSize:13, color:'var(--muted)'}}>{r.count} backers at this level</div>
+                        </div>
+                        <div style={{fontFamily:'Fraunces, serif', fontSize:28, fontWeight:900, color:'var(--accent)'}}>${r.amount}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'community' && (
+              <div className="card" style={{padding:28}}>
+                <h2 style={{marginBottom:20}}>💬 Community Discussion</h2>
+                <div style={{marginBottom:24}}>
+                  <textarea className="form-textarea" value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Ask a question or share your thoughts..." style={{marginBottom:12}} />
+                  <button className="btn btn-primary" onClick={addComment} disabled={postingComment}>{postingComment ? 'Posting…' : 'Post Comment'}</button>
+                </div>
+                <div className="divider" />
+                {commentsLoading && <p style={{color:'var(--muted)', fontSize:14}}>Loading comments…</p>}
+                {!commentsLoading && comments.length === 0 && <p style={{color:'var(--muted)', fontSize:14}}>No comments yet — be the first to say something!</p>}
+                {comments.map(c => (
+                  <div key={c.id} className="comment">
+                    <div className="avatar" style={{width:32, height:32, fontSize:12}}>{c.author[0]}</div>
+                    <div className="comment-body">
+                      <div style={{display:'flex', justifyContent:'space-between', marginBottom:6}}>
+                        <span style={{fontWeight:600}}>{c.author}</span>
+                        <span style={{fontSize:12, color:'var(--muted)'}}>{c.time}</span>
+                      </div>
+                      <p style={{fontSize:14, color:'var(--muted)'}}>{c.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div>
+            <div className="sidebar">
+              <div style={{fontFamily:'Fraunces, serif', fontSize:42, fontWeight:900, color:'var(--accent)'}}>{fmt(p.raised)}</div>
+              <div style={{color:'var(--muted)', fontSize:14, marginBottom:16}}>raised of {fmt(p.goal)} goal</div>
+              <div className="progress-track" style={{marginBottom:16, height:12}}>
+                <div className="progress-fill" style={{width:`${progress}%`}} />
+              </div>
+              <div style={{display:'flex', gap:24, marginBottom:24}}>
+                <div><div style={{fontWeight:700, fontSize:20}}>{progress}%</div><div style={{color:'var(--muted)', fontSize:13}}>funded</div></div>
+                <div><div style={{fontWeight:700, fontSize:20}}>{fmtN(p.backers)}</div><div style={{color:'var(--muted)', fontSize:13}}>backers</div></div>
+                <div><div style={{fontWeight:700, fontSize:20}}>{p.daysLeft}</div><div style={{color:'var(--muted)', fontSize:13}}>days left</div></div>
+              </div>
+              <button className="btn btn-primary" style={{width:'100%', justifyContent:'center', padding:'14px'}} 
+                onClick={user ? onFund : onLogin}>
+                {user ? '💝 Back This Project' : '🔐 Log In to Back'}
+              </button>
+              {selectedReward && (
+                <div style={{marginTop:12, padding:'12px 16px', background:'rgba(232,93,38,0.08)', borderRadius:12, fontSize:13}}>
+                  <strong>Selected:</strong> {selectedReward.icon} {selectedReward.label} (${selectedReward.amount})
+                </div>
+              )}
+              <div className="divider" />
+              <div style={{fontSize:13, color:'var(--muted)'}}>
+                <div style={{marginBottom:8}}>✅ Milestone-based fund releases</div>
+                <div style={{marginBottom:8}}>🔒 Secure payment processing</div>
+                <div style={{marginBottom:8}}>📊 Full transparency reports</div>
+                <div>💬 Direct creator communication</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Dashboard Page ───────────────────────────────────────────────────────────
+function DashboardPage({ user, projects, onProject }) {
+  const [activeTab, setActiveTab] = useState('overview');
+  const myProjects = projects.slice(0, 2);
+  
+  const weekData = [65, 42, 88, 120, 95, 150, 180];
+  const maxVal = Math.max(...weekData);
+
+  return (
+    <div className="page">
+      <div className="container" style={{padding:'40px 24px'}}>
+        <div style={{marginBottom:32}}>
+          <h1 style={{fontSize:36}}>Welcome back, {user.name.split(' ')[0]} 👋</h1>
+          <p style={{color:'var(--muted)'}}>Here's what's happening with your projects today.</p>
+        </div>
+
+        <div className="tabs" style={{maxWidth:500, marginBottom:32}}>
+          {[['overview','📊 Overview'],['analytics','📈 Analytics'],['projects','🚀 My Projects'],['backers','👥 Backers']].map(([v,l]) => (
+            <button key={v} className={`tab ${activeTab===v?'active':''}`} onClick={() => setActiveTab(v)}>{l}</button>
+          ))}
+        </div>
+
+        {activeTab === 'overview' && (
+          <div>
+            <div className="grid-3" style={{marginBottom:24, gridTemplateColumns:'repeat(4, 1fr)'}}>
+              {[
+                {label:'Total Raised', value:'$131K', icon:'💰', change:'+12%'},
+                {label:'Total Backers', value:'2,879', icon:'👥', change:'+8%'},
+                {label:'Active Projects', value:'2', icon:'🚀', change:''},
+                {label:'Avg. Funding', value:'68%', icon:'📊', change:'+5%'},
+              ].map((s, i) => (
+                <div key={i} className="card stat-card">
+                  <div style={{display:'flex', justifyContent:'space-between', marginBottom:12}}>
+                    <span style={{fontSize:28}}>{s.icon}</span>
+                    {s.change && <span className="badge badge-green">{s.change}</span>}
+                  </div>
+                  <div className="stat-value">{s.value}</div>
+                  <div className="stat-label">{s.label}</div>
+                </div>
+              ))}
+            </div>
+            
+            {/* Weekly chart */}
+            <div className="card" style={{padding:28, marginBottom:24}}>
+              <h3 style={{marginBottom:20}}>📈 Weekly Funding (Last 7 Days)</h3>
+              <div className="chart-bar">
+                {weekData.map((v, i) => (
+                  <div key={i} className="chart-bar-item" 
+                    style={{height:`${(v/maxVal)*100}%`}}
+                    data-label={`$${v * 10}`}
+                  />
+                ))}
+              </div>
+              <div style={{display:'flex', justifyContent:'space-between', fontSize:11, color:'var(--muted)', marginTop:6}}>
+                {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <span key={d}>{d}</span>)}
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div className="card" style={{padding:24}}>
+                <h3 style={{marginBottom:16}}>🌍 Backer Demographics</h3>
+                {[['United States','42%'],['United Kingdom','18%'],['Germany','12%'],['Canada','9%'],['Other','19%']].map(([c,p]) => (
+                  <div key={c} style={{marginBottom:12}}>
+                    <div style={{display:'flex', justifyContent:'space-between', fontSize:14, marginBottom:4}}>
+                      <span>{c}</span><span style={{fontWeight:600}}>{p}</span>
+                    </div>
+                    <div className="progress-track" style={{height:6}}>
+                      <div className="progress-fill" style={{width:p}} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="card" style={{padding:24}}>
+                <h3 style={{marginBottom:16}}>📅 Upcoming Milestones</h3>
+                {myProjects[0]?.milestones.filter(m=>!m.done).slice(0,3).map((m,i) => (
+                  <div key={i} style={{display:'flex', gap:12, marginBottom:16, padding:'12px', background:'var(--bg)', borderRadius:12}}>
+                    <span style={{fontSize:24}}>🎯</span>
+                    <div>
+                      <div style={{fontWeight:600, marginBottom:2}}>{m.label}</div>
+                      <div style={{fontSize:13, color:'var(--muted)'}}>At {m.pct}% funding</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'analytics' && (
+          <div>
+            <div className="grid-2" style={{marginBottom:24}}>
+              <div className="card" style={{padding:28}}>
+                <h3 style={{marginBottom:20}}>📊 Funding by Category</h3>
+                {[['Tech',84],['Music',48],['Film',31],['Fashion',55]].map(([cat, val]) => (
+                  <div key={cat} style={{marginBottom:14}}>
+                    <div style={{display:'flex', justifyContent:'space-between', fontSize:14, marginBottom:6}}>
+                      <span>{cat}</span><span style={{fontWeight:600}}>{fmt(val * 100)}</span>
+                    </div>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{width:`${val}%`}} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="card" style={{padding:28}}>
+                <h3 style={{marginBottom:20}}>💬 Engagement Metrics</h3>
+                {[
+                  {label:'Page Views', value:'24,891', change:'+23%'},
+                  {label:'Unique Visitors', value:'8,432', change:'+15%'},
+                  {label:'Comments', value:'342', change:'+41%'},
+                  {label:'Social Shares', value:'1,204', change:'+67%'},
+                ].map(m => (
+                  <div key={m.label} style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, paddingBottom:14, borderBottom:'1px solid var(--border)'}}>
+                    <span style={{fontSize:14}}>{m.label}</span>
+                    <div style={{display:'flex', gap:8, alignItems:'center'}}>
+                      <span style={{fontWeight:700}}>{m.value}</span>
+                      <span className="badge badge-green">{m.change}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="card" style={{padding:28}}>
+              <h3 style={{marginBottom:20}}>🔄 Conversion Funnel</h3>
+              <div style={{display:'flex', gap:0}}>
+                {[['Visitors','24,891','100%'],['Project Views','12,445','50%'],['Backers','2,879','11.6%'],['Champions','89','0.4%']].map(([label, val, pct], i) => (
+                  <div key={label} style={{flex:1, textAlign:'center', padding:'20px 8px', background:`rgba(232,93,38,${0.08 * (4-i)})`, borderRight: i<3 ? '1px solid var(--border)' : ''}}>
+                    <div style={{fontFamily:'Fraunces, serif', fontSize:24, fontWeight:700}}>{val}</div>
+                    <div style={{fontSize:12, color:'var(--muted)', marginTop:4}}>{label}</div>
+                    <div style={{fontSize:11, color:'var(--accent)', marginTop:2}}>{pct}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'projects' && (
+          <div>
+            <div style={{display:'flex', justifyContent:'flex-end', marginBottom:20}}>
+              <button className="btn btn-primary">+ Create New Project</button>
+            </div>
+            <div style={{display:'flex', flexDirection:'column', gap:16}}>
+              {myProjects.map(p => (
+                <div key={p.id} className="card" style={{padding:24, cursor:'pointer'}} onClick={() => onProject(p)}>
+                  <div style={{display:'flex', gap:20, alignItems:'center'}}>
+                    <div style={{fontSize:48}}>{p.emoji}</div>
+                    <div style={{flex:1}}>
+                      <div style={{display:'flex', justifyContent:'space-between', marginBottom:8}}>
+                        <h3>{p.title}</h3>
+                        <div style={{display:'flex', gap:8}}>
+                          <span className="badge badge-orange">{p.category}</span>
+                          {pct(p.raised, p.goal) >= 100 && <span className="badge badge-green">Fully Funded!</span>}
+                        </div>
+                      </div>
+                      <div className="progress-track" style={{marginBottom:8}}>
+                        <div className="progress-fill" style={{width:`${pct(p.raised, p.goal)}%`}} />
+                      </div>
+                      <div style={{display:'flex', gap:24, fontSize:13, color:'var(--muted)'}}>
+                        <span><strong style={{color:'var(--accent)'}}>{fmt(p.raised)}</strong> raised</span>
+                        <span>{pct(p.raised, p.goal)}% funded</span>
+                        <span>{fmtN(p.backers)} backers</span>
+                        <span>{p.daysLeft} days left</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'backers' && (
+          <div className="card" style={{padding:28}}>
+            <h3 style={{marginBottom:20}}>👥 Recent Backers</h3>
+            {['Emma R.','Carlos M.','Priya K.','James W.','Sofia L.','Alex T.'].map((name, i) => (
+              <div key={i} style={{display:'flex', gap:12, alignItems:'center', padding:'14px 0', borderBottom:'1px solid var(--border)'}}>
+                <div className="avatar">{name[0]}</div>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:600}}>{name}</div>
+                  <div style={{fontSize:13, color:'var(--muted)'}}>Backed {i%3===0?'EcoWatch':'Chromaweave'}</div>
+                </div>
+                <div>
+                  <div style={{fontWeight:700}}>{REWARDS[i%4].icon} ${REWARDS[i%4].amount}</div>
+                  <div style={{fontSize:12, color:'var(--muted)', textAlign:'right'}}>{2+i} days ago</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Impact Page ───────────────────────────────────────────────────────────────
+function ImpactPage({ user }) {
+  const metrics = [
+    {value:'12,400', label:'People Reached'},
+    {value:'3.2T', label:'CO₂ Saved (tons)'},
+    {value:'48', label:'Countries'},
+    {value:'94%', label:'Backers Satisfied'},
+  ];
+  return (
+    <div className="page">
+      <div className="container" style={{padding:'60px 24px'}}>
+        <h1 style={{fontSize:48, marginBottom:8}}>🌍 Impact Report</h1>
+        <p style={{color:'var(--muted)', marginBottom:40, fontSize:18}}>Transparency & accountability — see the real-world results of funded projects.</p>
+        
+        <div className="grid-3" style={{gridTemplateColumns:'repeat(4, 1fr)', marginBottom:40}}>
+          {metrics.map(m => (
+            <div key={m.label} className="card impact-metric">
+              <div className="impact-value">{m.value}</div>
+              <div className="impact-label">{m.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid-2" style={{marginBottom:32}}>
+          <div className="card" style={{padding:28}}>
+            <h3 style={{marginBottom:16}}>📋 Latest Impact Updates</h3>
+            {[
+              {title:'EcoWatch Deploy', text:'120 devices deployed across 8 cities, monitoring air quality for 12K residents.', time:'1 week ago'},
+              {title:'Luminary Launch', text:'Over 5,000 musicians have created songs using Luminary AI in the first month.', time:'2 weeks ago'},
+              {title:'Glacier Film Release', text:'Documentary screened at 3 international film festivals, reaching 40K viewers.', time:'1 month ago'},
+            ].map((u, i) => (
+              <div key={i} style={{paddingBottom:16, marginBottom:16, borderBottom:'1px solid var(--border)'}}>
+                <div style={{display:'flex', justifyContent:'space-between', marginBottom:4}}>
+                  <span style={{fontWeight:600}}>{u.title}</span>
+                  <span style={{fontSize:12, color:'var(--muted)'}}>{u.time}</span>
+                </div>
+                <p style={{fontSize:14, color:'var(--muted)', lineHeight:1.5}}>{u.text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="card" style={{padding:28}}>
+            <h3 style={{marginBottom:16}}>🎯 SDG Alignment</h3>
+            {[
+              {goal:'Quality Education', pct:72, color:'#f59e0b'},
+              {goal:'Clean Energy', pct:88, color:'#10b981'},
+              {goal:'Climate Action', pct:65, color:'#06b6d4'},
+              {goal:'Industry Innovation', pct:91, color:'#8b5cf6'},
+            ].map(g => (
+              <div key={g.goal} style={{marginBottom:16}}>
+                <div style={{display:'flex', justifyContent:'space-between', marginBottom:6, fontSize:14}}>
+                  <span>{g.goal}</span><span style={{fontWeight:600, color:g.color}}>{g.pct}%</span>
+                </div>
+                <div className="progress-track">
+                  <div style={{height:'100%', borderRadius:99, background:g.color, width:`${g.pct}%`, transition:'width 1s ease'}} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card" style={{padding:28, background:'linear-gradient(135deg, rgba(232,93,38,0.05), rgba(37,99,235,0.05))'}}>
+          <h3 style={{marginBottom:16}}>📤 Share Your Impact</h3>
+          <p style={{color:'var(--muted)', marginBottom:20}}>Download a detailed impact report to share with your stakeholders and community.</p>
+          <div style={{display:'flex', gap:12}}>
+            <button className="btn btn-primary">📊 Download PDF Report</button>
+            <button className="btn btn-secondary">📧 Email to Backers</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Success Stories Page ─────────────────────────────────────────────────────
+function SuccessStoriesPage({ onDiscover }) {
+  return (
+    <div className="page">
+      <div style={{background:'linear-gradient(135deg, rgba(232,93,38,0.06), var(--bg))', padding:'80px 24px', textAlign:'center'}}>
+        <div className="container">
+          <h1 style={{fontSize:56, marginBottom:16}}>🏆 Success Stories</h1>
+          <p style={{color:'var(--muted)', fontSize:18, maxWidth:500, margin:'0 auto 48px'}}>Real projects. Real impact. Real people changing the world through FundForge.</p>
+        </div>
+      </div>
+      <div className="container" style={{padding:'60px 24px'}}>
+        <div className="grid-3">
+          {MOCK_SUCCESS_STORIES.map((s, i) => (
+            <div key={i} className="card animate-fade-up" style={{padding:0, overflow:'hidden', animationDelay:`${i*100}ms`}}>
+              <div className="proj-thumb" style={{height:160, fontSize:72}}>{s.img}</div>
+              <div style={{padding:24}}>
+                <h3 style={{marginBottom:8}}>{s.title}</h3>
+                <div style={{display:'flex', gap:16, marginBottom:16, fontSize:14}}>
+                  <span style={{color:'var(--accent)', fontWeight:700}}>{s.raised} raised</span>
+                  <span style={{color:'var(--muted)'}}>{s.backers} backers</span>
+                </div>
+                <p style={{color:'var(--muted)', fontSize:14, fontStyle:'italic', lineHeight:1.6}}>"{s.quote}"</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{textAlign:'center', marginTop:60, padding:'60px', background:'var(--surface)', borderRadius:24, border:'1px solid var(--border)'}}>
+          <h2 style={{fontSize:36, marginBottom:16}}>Your Success Story Starts Here</h2>
+          <p style={{color:'var(--muted)', marginBottom:28}}>Join thousands of successful project creators on FundForge.</p>
+          <button className="btn btn-primary btn-lg" onClick={onDiscover}>Explore Projects →</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Auth Modal ───────────────────────────────────────────────────────────────
+function AuthModal({ mode, onClose, onSuccess, onSubmit }) {
+  const [m, setM] = useState(mode);
+  const [form, setForm] = useState({name:'', email:'', password:'', role:'backer'});
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const toast = useToast();
+
+  const validate = () => {
+    const e = {};
+    if (m === 'register' && !form.name) e.name = 'Name is required';
+    if (!form.email.includes('@')) e.email = 'Valid email required';
+    if (form.password.length < 6) e.password = 'Min 6 characters';
+    return e;
+  };
+
+  const submit = async () => {
+    const e = validate();
+    if (Object.keys(e).length) { setErrors(e); return; }
+    setLoading(true);
+    try {
+      const user = await onSubmit(m, form);
+      toast(`Welcome${m==='login'?' back':''}, ${user.name.split(' ')[0]}! 🎉`, 'success');
+      onSuccess(user);
+    } catch (err) {
+      toast(err.message || 'Something went wrong', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+      <div className="modal">
+        <div style={{textAlign:'center', marginBottom:28}}>
+          <div style={{fontSize:40, marginBottom:8}}>🔥</div>
+          <h2 style={{marginBottom:4}}>{m === 'login' ? 'Welcome Back' : 'Join FundForge'}</h2>
+          <p style={{color:'var(--muted)', fontSize:14}}>{m === 'login' ? 'Sign in to your account' : 'Create your free account'}</p>
+        </div>
+
+        {m === 'register' && (
+          <div className="form-group">
+            <label className="form-label">Full Name</label>
+            <input className="form-input" value={form.name} onChange={e => setForm(f=>({...f,name:e.target.value}))} placeholder="Your full name" />
+            {errors.name && <span style={{color:'#ef4444', fontSize:12}}>{errors.name}</span>}
+          </div>
+        )}
+        <div className="form-group">
+          <label className="form-label">Email Address</label>
+          <input className="form-input" type="email" value={form.email} onChange={e => setForm(f=>({...f,email:e.target.value}))} placeholder="you@example.com" />
+          {errors.email && <span style={{color:'#ef4444', fontSize:12}}>{errors.email}</span>}
+        </div>
+        <div className="form-group">
+          <label className="form-label">Password</label>
+          <input className="form-input" type="password" value={form.password} onChange={e => setForm(f=>({...f,password:e.target.value}))} placeholder="••••••••" />
+          {errors.password && <span style={{color:'#ef4444', fontSize:12}}>{errors.password}</span>}
+        </div>
+        {m === 'register' && (
+          <div className="form-group">
+            <label className="form-label">I want to...</label>
+            <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+              {[['backer','🎯 Back Projects'],['creator','🚀 Create Projects']].map(([v,l]) => (
+                <div key={v} className={`reward-card ${form.role===v?'selected':''}`} style={{padding:'14px', textAlign:'center'}} onClick={() => setForm(f=>({...f,role:v}))}>
+                  <div style={{fontSize:14, fontWeight:600}}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button className="btn btn-primary" style={{width:'100%', justifyContent:'center', padding:14, marginBottom:12}} onClick={submit} disabled={loading}>
+          {loading ? <span style={{animation:'spin 1s linear infinite', display:'inline-block'}}>⟳</span> : (m === 'login' ? '→ Sign In' : '→ Create Account')}
+        </button>
+        
+        <div style={{textAlign:'center', fontSize:14, color:'var(--muted)'}}>
+          {m === 'login' ? "Don't have an account? " : 'Already have an account? '}
+          <span style={{color:'var(--accent)', cursor:'pointer', fontWeight:600}} onClick={() => { setM(m==='login'?'register':'login'); setErrors({}); }}>
+            {m === 'login' ? 'Sign Up' : 'Sign In'}
+          </span>
+        </div>
+
+        <div className="divider" />
+        <p style={{fontSize:11, color:'var(--muted)', textAlign:'center'}}>
+          By continuing, you agree to our Terms of Service and Privacy Policy.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Create Project Modal ─────────────────────────────────────────────────────
+function CreateProjectModal({ onClose, onSubmit }) {
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState({ title:'', category:'Tech', description:'', goal:'', days:'30', emoji:'🚀', tags:'' });
+  const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
+
+  const next = () => {
+    if (step === 1 && !form.title) { toast('Please enter a project title', 'error'); return; }
+    if (step === 2 && !form.goal) { toast('Please enter a funding goal', 'error'); return; }
+    setStep(s => s+1);
+  };
+
+  const submit = async () => {
+    setSubmitting(true);
+    try {
+      await onSubmit(form); // App.handleCreateProject: posts to /api/projects and updates state
+      toast('🎉 Project created successfully!', 'success');
+    } catch (err) {
+      toast(err.message || 'Could not create project', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const EMOJIS = ['🚀','🎵','🎬','🌱','🍳','👗','🔬','🎮','🎨','💡','🤖','🌍'];
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+      <div className="modal modal-lg">
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:24}}>
+          <h2>🚀 Create New Project</h2>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+        </div>
+
+        {/* Step indicator */}
+        <div style={{display:'flex', gap:8, marginBottom:28}}>
+          {['Basics','Funding','Details'].map((s, i) => (
+            <div key={s} style={{display:'flex', alignItems:'center', gap:8, flex:1}}>
+              <div style={{width:28, height:28, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:700,
+                background: step > i+1 ? 'var(--success)' : step === i+1 ? 'var(--accent)' : 'var(--border)',
+                color: step >= i+1 ? 'white' : 'var(--muted)',
+              }}>{step > i+1 ? '✓' : i+1}</div>
+              <span style={{fontSize:13, fontWeight: step===i+1 ? 600 : 400, color: step===i+1 ? 'var(--text)' : 'var(--muted)'}}>{s}</span>
+              {i < 2 && <div style={{flex:1, height:2, background: step > i+1 ? 'var(--success)' : 'var(--border)', borderRadius:99}} />}
+            </div>
+          ))}
+        </div>
+
+        {step === 1 && (
+          <div>
+            <div className="form-group">
+              <label className="form-label">Project Emoji</label>
+              <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+                {EMOJIS.map(e => (
+                  <button key={e} onClick={() => setForm(f=>({...f,emoji:e}))} style={{fontSize:24, padding:'6px 10px', borderRadius:10, border:`2px solid ${form.emoji===e ? 'var(--accent)' : 'var(--border)'}`, background:'transparent', cursor:'pointer'}}>{e}</button>
+                ))}
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Project Title *</label>
+              <input className="form-input" value={form.title} onChange={e => setForm(f=>({...f,title:e.target.value}))} placeholder="Give your project a compelling title" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Category</label>
+              <select className="form-select" value={form.category} onChange={e => setForm(f=>({...f,category:e.target.value}))}>
+                {CATEGORIES.filter(c=>c!=='All').map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Description</label>
+              <textarea className="form-textarea" value={form.description} onChange={e => setForm(f=>({...f,description:e.target.value}))} placeholder="Tell the world about your project..." />
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <div className="form-group">
+              <label className="form-label">Funding Goal (USD) *</label>
+              <input className="form-input" type="number" value={form.goal} onChange={e => setForm(f=>({...f,goal:e.target.value}))} placeholder="10000" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Campaign Duration (Days)</label>
+              <select className="form-select" value={form.days} onChange={e => setForm(f=>({...f,days:e.target.value}))}>
+                {['15','21','30','45','60'].map(d => <option key={d} value={d}>{d} days</option>)}
+              </select>
+            </div>
+            <div style={{background:'rgba(232,93,38,0.06)', border:'1px solid rgba(232,93,38,0.2)', borderRadius:12, padding:16, marginTop:16}}>
+              <div style={{fontWeight:600, marginBottom:8}}>🎯 Milestone-Based Funding</div>
+              <p style={{fontSize:14, color:'var(--muted)'}}>Your funds will be automatically released in 4 milestones: at 25%, 50%, 75%, and 100% of your goal. This builds trust with backers and keeps you accountable.</p>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <div className="form-group">
+              <label className="form-label">Tags (comma-separated)</label>
+              <input className="form-input" value={form.tags} onChange={e => setForm(f=>({...f,tags:e.target.value}))} placeholder="AI, Innovation, Sustainable" />
+            </div>
+            <div style={{marginBottom:20}}>
+              <h4 style={{marginBottom:12}}>📋 Project Preview</h4>
+              <div className="card" style={{padding:20}}>
+                <div style={{fontSize:48, marginBottom:8}}>{form.emoji}</div>
+                <h3 style={{marginBottom:4}}>{form.title || 'Untitled Project'}</h3>
+                <div style={{display:'flex', gap:8, marginBottom:8}}>
+                  <span className="badge badge-orange">{form.category}</span>
+                </div>
+                <p style={{fontSize:14, color:'var(--muted)'}}>{form.description || 'No description yet'}</p>
+                <div style={{marginTop:12, fontSize:14}}>
+                  <strong>Goal:</strong> {form.goal ? `$${parseInt(form.goal).toLocaleString()}` : 'Not set'} · <strong>Duration:</strong> {form.days} days
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div style={{display:'flex', justifyContent:'space-between', marginTop:24}}>
+          <button className="btn btn-secondary" onClick={step > 1 ? () => setStep(s=>s-1) : onClose}>
+            {step > 1 ? '← Back' : 'Cancel'}
+          </button>
+          {step < 3 ? (
+            <button className="btn btn-primary" onClick={next}>Continue →</button>
+          ) : (
+            <button className="btn btn-primary" onClick={submit} disabled={submitting}>{submitting ? 'Launching…' : '🚀 Launch Project'}</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Fund Modal ────────────────────────────────────────────────────────────────
+function FundModal({ project, user, onClose, onFund }) {
+  const [amount, setAmount] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [payment, setPayment] = useState('card');
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const toast = useToast();
+
+  const total = selected ? selected.amount : (parseInt(amount) || 0);
+  const projectRewards = (project.rewards && project.rewards.length) ? project.rewards : REWARDS;
+
+  const submit = async () => {
+    if (!total || total < 1) { toast('Please enter a valid amount', 'error'); return; }
+    if (!user) { toast('Please log in to back a project', 'error'); return; }
+    setLoading(true);
+    try {
+      await onFund(project, total, selected?.id);
+      setLoading(false);
+      setDone(true);
+      toast(`You backed ${project.title} with $${total}! 🎉`, 'success');
+    } catch (err) {
+      setLoading(false);
+      toast(err.message || 'Payment could not be completed', 'error');
+    }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+      <div className="modal">
+        {done ? (
+          <div style={{textAlign:'center', padding:'20px 0'}}>
+            <div style={{fontSize:72, marginBottom:16, animation:'fadeUp 0.3s ease'}}>🎉</div>
+            <h2 style={{marginBottom:8}}>Thank You!</h2>
+            <p style={{color:'var(--muted)'}}>You've successfully backed {project.title} with ${total}.</p>
+            <p style={{color:'var(--muted)', marginTop:8, fontSize:14}}>You'll receive email updates as milestones are reached.</p>
+          </div>
+        ) : (
+          <div>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:24}}>
+              <h2>💝 Back This Project</h2>
+              <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+            </div>
+            <div style={{display:'flex', gap:12, alignItems:'center', padding:'14px', background:'var(--bg)', borderRadius:12, marginBottom:24}}>
+              <div style={{fontSize:32}}>{project.emoji}</div>
+              <div>
+                <div style={{fontWeight:600, fontSize:14}}>{project.title}</div>
+                <div style={{fontSize:13, color:'var(--muted)'}}>by {project.creator}</div>
+              </div>
+            </div>
+
+            <h4 style={{marginBottom:12}}>Select a reward tier:</h4>
+            <div style={{display:'flex', flexDirection:'column', gap:8, marginBottom:20}}>
+              {projectRewards.map(r => (
+                <div key={r.id} className={`reward-card ${selected?.id===r.id?'selected':''}`} style={{padding:'14px 16px'}} onClick={() => { setSelected(r); setAmount(''); }}>
+                  <div style={{display:'flex', justifyContent:'space-between'}}>
+                    <div style={{display:'flex', gap:10, alignItems:'center'}}>
+                      <span>{r.icon}</span>
+                      <div>
+                        <div style={{fontWeight:600, fontSize:14}}>{r.label}</div>
+                        <div style={{fontSize:12, color:'var(--muted)'}}>{r.desc}</div>
+                      </div>
+                    </div>
+                    <span style={{fontWeight:700, color:'var(--accent)'}}>${r.amount}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Or enter custom amount ($)</label>
+              <input className="form-input" type="number" value={amount} onChange={e => { setAmount(e.target.value); setSelected(null); }} placeholder="Enter any amount" />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Payment Method</label>
+              <div style={{display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:8}}>
+                {[['card','💳 Card'],['paypal','🅿 PayPal'],['crypto','🪙 Crypto']].map(([v,l]) => (
+                  <button key={v} className={`reward-card ${payment===v?'selected':''}`} style={{padding:'10px', textAlign:'center', fontSize:13}} onClick={() => setPayment(v)}>{l}</button>
+                ))}
+              </div>
+            </div>
+
+            {total > 0 && (
+              <div style={{background:'rgba(232,93,38,0.06)', borderRadius:12, padding:'12px 16px', marginBottom:16, fontSize:14}}>
+                Total: <strong style={{color:'var(--accent)'}}>${total}</strong>
+                {selected && <> · {selected.icon} {selected.label} reward</>}
+              </div>
+            )}
+
+            <button className="btn btn-primary" style={{width:'100%', justifyContent:'center', padding:14}} onClick={submit} disabled={loading || !total}>
+              {loading ? '⟳ Processing...' : `💝 Fund $${total || 0}`}
+            </button>
+            <p style={{fontSize:11, color:'var(--muted)', textAlign:'center', marginTop:10}}>
+              Secure payment · Funds released via milestones · Refundable if goal not met
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Mount ────────────────────────────────────────────────────────────────────
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
