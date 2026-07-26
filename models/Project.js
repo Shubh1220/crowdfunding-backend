@@ -48,6 +48,7 @@ const projectSchema = new mongoose.Schema(
     creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     updatesCount: { type: Number, default: 0 },
     featured: { type: Boolean, default: false },
+    views: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
@@ -67,6 +68,6 @@ projectSchema.virtual('daysLeft').get(function () {
 projectSchema.set('toJSON', { virtuals: true });
 projectSchema.set('toObject', { virtuals: true });
 
-projectSchema.index({ title: 'text', description: 'text', tags: 'text' });
+projectSchema.index({ title: 'text', description: 'text', tags: 1 });
 
 module.exports = mongoose.model('Project', projectSchema);
