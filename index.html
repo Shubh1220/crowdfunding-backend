@@ -474,6 +474,13 @@ async function apiFetch(path, options = {}) {
 
 // Maps a Mongoose project document (from the API) into the flatter shape
 // this UI was originally built around (p.raised, p.goal, m.pct, etc.)
+// The backend returns user objects with Mongo's `_id` field. Some parts of
+// this UI check `user.id` (no underscore) — this keeps both in sync so
+// effects and comparisons that depend on `user.id` actually fire correctly.
+function normalizeUser(u) {
+  return u ? { ...u, id: u._id } : null;
+}
+
 function normalizeProject(p) {
   return {
     id: p._id,
@@ -566,7 +573,7 @@ function App() {
   useEffect(() => {
     if (!token) return;
     apiFetch('/auth/me')
-      .then(data => setUser(data.user))
+      .then(data => setUser(normalizeUser(data.user)))
       .catch(() => { localStorage.removeItem('ff_token'); setToken(null); });
   }, [token]);
 
@@ -587,8 +594,9 @@ function App() {
     const data = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
     localStorage.setItem('ff_token', data.token);
     setToken(data.token);
-    setUser(data.user);
-    return data.user;
+    const normalized = normalizeUser(data.user);
+    setUser(normalized);
+    return normalized;
   };
 
   // Called by CreateProjectModal — posts to the real API and prepends the result.
