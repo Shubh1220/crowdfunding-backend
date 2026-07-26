@@ -63,6 +63,8 @@ const getRecommended = async (req, res, next) => {
       .sort({ backersCount: -1 })
       .limit(limit);
 
+    const matchedCount = recommended.length;
+
     // Not enough category matches (small demo dataset, or a niche
     // category) — fill the rest with general trending projects.
     if (recommended.length < limit) {
@@ -77,13 +79,24 @@ const getRecommended = async (req, res, next) => {
       recommended = [...recommended, ...fillers];
     }
 
+    // Build an honest reason string that only names categories actually
+    // represented among the real category-matched results — not categories
+    // the user likes in the abstract if none of their matches made the cut,
+    // and not implying a match when the whole list ended up being filler.
+    const matchedCategories = [...new Set(recommended.slice(0, matchedCount).map((p) => p.category))];
+    let reason;
+    if (matchedCategories.length > 0) {
+      reason = `Because you've backed ${matchedCategories.slice(0, 2).join(' & ')} projects`;
+      if (matchedCount < recommended.length) reason += ' — plus a few more trending picks';
+    } else {
+      reason = 'Popular projects on the platform right now';
+    }
+
     res.json({
       projects: recommended,
-      basis: 'category-match',
+      basis: matchedCategories.length ? 'category-match' : 'trending',
       topCategories,
-      reason: topCategories.length
-        ? `Because you've backed ${topCategories.slice(0, 2).join(' & ')} projects`
-        : 'Popular projects on the platform right now',
+      reason,
     });
   } catch (err) {
     next(err);
