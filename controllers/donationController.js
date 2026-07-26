@@ -39,7 +39,12 @@ const createOrder = async (req, res, next) => {
       order = await razorpay.orders.create({
         amount: Math.round(amount * 100), // paise
         currency: 'INR',
-        receipt: `proj_${projectId}_${Date.now()}`,
+        // Razorpay caps `receipt` at 40 characters. A full Mongo ObjectId (24
+        // chars) plus a prefix and timestamp overflows that, so use a
+        // base36 timestamp and the last 10 chars of the project id instead
+        // — still unique enough to trace back to a project/time, well under
+        // the limit.
+        receipt: `p${String(projectId).slice(-10)}_${Date.now().toString(36)}`,
       });
     } catch (rzpErr) {
       // The Razorpay SDK throws its own error shape (not a plain Error),
