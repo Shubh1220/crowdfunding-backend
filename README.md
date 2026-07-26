@@ -71,6 +71,11 @@ backend/
 | POST   | `/:projectId`  | ✅   | `{ text }` |
 | DELETE | `/:id`         | ✅ author/admin | Remove a comment |
 
+### Analytics — `/api/analytics`
+| Method | Endpoint  | Auth              | Description |
+|--------|-----------|-------------------|-------------|
+| GET    | `/mine`   | ✅ creator/admin  | Real aggregate stats across the logged-in creator's projects: total raised/backers/views, conversion rate, daily donations (last 14 days), monthly funding (last 6 months), and a per-project breakdown. Computed live from the `Donation` and `Project` collections — no mock numbers. |
+
 ## Notes on the funding flow
 
 1. Frontend calls `POST /api/donations/order` → gets back a Razorpay `order` + `key` to open the Razorpay checkout widget.
