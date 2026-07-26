@@ -751,8 +751,24 @@ function SearchBar({ onSearch }) {
 
 // ─── Home Page ────────────────────────────────────────────────────────────────
 function HomePage({ projects, onDiscover, onProject, onLogin, user }) {
-  const featured = projects.filter(p => p.featured).slice(0, 3);
   const trending = [...projects].sort((a,b) => b.backers - a.backers).slice(0, 3);
+  const [recommended, setRecommended] = useState([]);
+  const [recReason, setRecReason] = useState('Popular projects on the platform right now');
+  const [recLoading, setRecLoading] = useState(true);
+
+  useEffect(() => {
+    setRecLoading(true);
+    apiFetch('/projects/recommended?limit=3')
+      .then(data => {
+        setRecommended(data.projects.map(normalizeProject));
+        setRecReason(data.reason);
+      })
+      .catch(() => {
+        // Backend unreachable — fall back to featured projects from local state.
+        setRecommended(projects.filter(p => p.featured).slice(0, 3));
+      })
+      .finally(() => setRecLoading(false));
+  }, [user?.id]);
 
   return (
     <div className="page">
@@ -785,12 +801,17 @@ function HomePage({ projects, onDiscover, onProject, onLogin, user }) {
             <div>
               <div className="ai-chip" style={{marginBottom:8}}>🤖 AI Picks For You</div>
               <h2 style={{fontSize:28}}>Recommended Projects</h2>
+              <p style={{fontSize:14, color:'var(--muted)', marginTop:4}}>{recReason}</p>
             </div>
             <button className="btn btn-secondary" onClick={onDiscover}>View All</button>
           </div>
-          <div className="grid-3">
-            {featured.map((p, i) => <ProjectCard key={p.id} project={p} onClick={() => onProject(p)} delay={i*100} />)}
-          </div>
+          {recLoading ? (
+            <p style={{color:'var(--muted)', fontSize:14}}>Finding projects for you…</p>
+          ) : (
+            <div className="grid-3">
+              {recommended.map((p, i) => <ProjectCard key={p.id} project={p} onClick={() => onProject(p)} delay={i*100} />)}
+            </div>
+          )}
         </div>
       </section>
 
