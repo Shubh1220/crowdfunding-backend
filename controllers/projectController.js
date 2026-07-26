@@ -38,6 +38,10 @@ const getProject = async (req, res, next) => {
   try {
     const project = await Project.findById(req.params.id).populate('creator', 'name profileImage bio');
     if (!project) return res.status(404).json({ message: 'Project not found' });
+
+    // Fire-and-forget view counter — don't block the response on it.
+    Project.updateOne({ _id: project._id }, { $inc: { views: 1 } }).catch(() => {});
+
     res.json({ project });
   } catch (err) {
     next(err);
