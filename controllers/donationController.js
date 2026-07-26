@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const razorpay = require('../config/razorpay');
 const Donation = require('../models/Donation');
 const Project = require('../models/Project');
@@ -58,11 +59,18 @@ const createOrder = async (req, res, next) => {
       return next(err);
     }
 
+    // A rewardId only makes sense if it's a real MongoDB id pointing at one
+    // of this project's reward sub-documents. Silently ignore anything else
+    // (e.g. a demo/placeholder id from the frontend's fallback reward tiers)
+    // rather than letting an invalid value crash the save.
+    const validRewardId =
+      rewardId && mongoose.isValidObjectId(rewardId) && project.rewards.id(rewardId) ? rewardId : null;
+
     const donation = await Donation.create({
       user: req.user._id,
       project: projectId,
       amount,
-      rewardId: rewardId || null,
+      rewardId: validRewardId,
       razorpayOrderId: order.id,
       paymentStatus: 'created',
     });
