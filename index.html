@@ -1147,10 +1147,51 @@ function ProjectPage({ project: p, user, onFund, onLogin, onBack }) {
 // ─── Dashboard Page ───────────────────────────────────────────────────────────
 function DashboardPage({ user, projects, onProject }) {
   const [activeTab, setActiveTab] = useState('overview');
-  const myProjects = projects.slice(0, 2);
-  
-  const weekData = [65, 42, 88, 120, 95, 150, 180];
-  const maxVal = Math.max(...weekData);
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState('');
+  const myProjects = projects.filter(p => p.creatorId === user.id || p.creator === user.name).slice(0, 10);
+  const displayProjects = myProjects.length ? myProjects : projects.slice(0, 2);
+
+  const [recentBackers, setRecentBackers] = useState([]);
+  const [backersLoading, setBackersLoading] = useState(true);
+
+  useEffect(() => {
+    setAnalyticsLoading(true);
+    apiFetch('/analytics/mine')
+      .then(data => { setAnalytics(data); setAnalyticsError(''); })
+      .catch(err => setAnalyticsError(err.message || 'Could not load analytics'))
+      .finally(() => setAnalyticsLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!displayProjects.length) { setBackersLoading(false); return; }
+    setBackersLoading(true);
+    Promise.all(
+      displayProjects.map(p =>
+        apiFetch(`/donations/project/${p.id}`)
+          .then(data => data.donations.map(d => ({ ...d, projectTitle: p.title })))
+          .catch(() => [])
+      )
+    )
+      .then(results => {
+        const all = results.flat().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        setRecentBackers(all.slice(0, 10));
+      })
+      .finally(() => setBackersLoading(false));
+  }, [projects.length]);
+
+  const dailyMax = analytics?.dailyDonations?.length
+    ? Math.max(1, ...analytics.dailyDonations.map(d => d.amount))
+    : 1;
+  const monthlyMax = analytics?.monthlyFunding?.length
+    ? Math.max(1, ...analytics.monthlyFunding.map(m => m.amount))
+    : 1;
+
+  // Real per-category totals, computed from this creator's actual projects.
+  const categoryTotals = {};
+  displayProjects.forEach(p => { categoryTotals[p.category] = (categoryTotals[p.category] || 0) + p.raised; });
+  const categoryMax = Math.max(1, ...Object.values(categoryTotals));
 
   return (
     <div className="page">
@@ -1169,16 +1210,19 @@ function DashboardPage({ user, projects, onProject }) {
         {activeTab === 'overview' && (
           <div>
             <div className="grid-3" style={{marginBottom:24, gridTemplateColumns:'repeat(4, 1fr)'}}>
-              {[
-                {label:'Total Raised', value:'$131K', icon:'💰', change:'+12%'},
-                {label:'Total Backers', value:'2,879', icon:'👥', change:'+8%'},
-                {label:'Active Projects', value:'2', icon:'🚀', change:''},
-                {label:'Avg. Funding', value:'68%', icon:'📊', change:'+5%'},
+              {analyticsLoading ? (
+                <div style={{gridColumn:'1 / -1', color:'var(--muted)', fontSize:14}}>Loading your stats…</div>
+              ) : analyticsError ? (
+                <div style={{gridColumn:'1 / -1', color:'var(--muted)', fontSize:14}}>Couldn't load live stats — {analyticsError}</div>
+              ) : [
+                {label:'Total Raised', value: fmt(analytics.totals.raised), icon:'💰'},
+                {label:'Total Backers', value: fmtN(analytics.totals.backers), icon:'👥'},
+                {label:'Active Projects', value: String(analytics.totals.projectCount), icon:'🚀'},
+                {label:'Conversion Rate', value: `${analytics.totals.conversionRate}%`, icon:'📊'},
               ].map((s, i) => (
                 <div key={i} className="card stat-card">
                   <div style={{display:'flex', justifyContent:'space-between', marginBottom:12}}>
                     <span style={{fontSize:28}}>{s.icon}</span>
-                    {s.change && <span className="badge badge-green">{s.change}</span>}
                   </div>
                   <div className="stat-value">{s.value}</div>
                   <div className="stat-label">{s.label}</div>
@@ -1186,39 +1230,47 @@ function DashboardPage({ user, projects, onProject }) {
               ))}
             </div>
             
-            {/* Weekly chart */}
+            {/* Daily donations chart — real data from the last 14 days */}
             <div className="card" style={{padding:28, marginBottom:24}}>
-              <h3 style={{marginBottom:20}}>📈 Weekly Funding (Last 7 Days)</h3>
-              <div className="chart-bar">
-                {weekData.map((v, i) => (
-                  <div key={i} className="chart-bar-item" 
-                    style={{height:`${(v/maxVal)*100}%`}}
-                    data-label={`$${v * 10}`}
-                  />
-                ))}
-              </div>
-              <div style={{display:'flex', justifyContent:'space-between', fontSize:11, color:'var(--muted)', marginTop:6}}>
-                {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <span key={d}>{d}</span>)}
-              </div>
+              <h3 style={{marginBottom:20}}>📈 Daily Donations (Last 14 Days)</h3>
+              {analyticsLoading ? (
+                <p style={{color:'var(--muted)', fontSize:14}}>Loading chart…</p>
+              ) : (
+                <>
+                  <div className="chart-bar">
+                    {analytics.dailyDonations.map((d, i) => (
+                      <div key={i} className="chart-bar-item"
+                        style={{height:`${(d.amount/dailyMax)*100}%`}}
+                        data-label={`$${d.amount}`}
+                        title={`${d.date}: $${d.amount} (${d.count} donation${d.count===1?'':'s'})`}
+                      />
+                    ))}
+                  </div>
+                  <div style={{display:'flex', justifyContent:'space-between', fontSize:10, color:'var(--muted)', marginTop:6}}>
+                    {analytics.dailyDonations.map((d,i) => <span key={i}>{d.date.slice(5)}</span>)}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="grid-2">
               <div className="card" style={{padding:24}}>
-                <h3 style={{marginBottom:16}}>🌍 Backer Demographics</h3>
-                {[['United States','42%'],['United Kingdom','18%'],['Germany','12%'],['Canada','9%'],['Other','19%']].map(([c,p]) => (
-                  <div key={c} style={{marginBottom:12}}>
+                <h3 style={{marginBottom:16}}>📊 Funding by Category</h3>
+                {Object.keys(categoryTotals).length === 0 && <p style={{color:'var(--muted)', fontSize:14}}>No projects yet.</p>}
+                {Object.entries(categoryTotals).map(([cat, val]) => (
+                  <div key={cat} style={{marginBottom:12}}>
                     <div style={{display:'flex', justifyContent:'space-between', fontSize:14, marginBottom:4}}>
-                      <span>{c}</span><span style={{fontWeight:600}}>{p}</span>
+                      <span>{cat}</span><span style={{fontWeight:600}}>{fmt(val)}</span>
                     </div>
                     <div className="progress-track" style={{height:6}}>
-                      <div className="progress-fill" style={{width:p}} />
+                      <div className="progress-fill" style={{width:`${(val/categoryMax)*100}%`}} />
                     </div>
                   </div>
                 ))}
               </div>
               <div className="card" style={{padding:24}}>
                 <h3 style={{marginBottom:16}}>📅 Upcoming Milestones</h3>
-                {myProjects[0]?.milestones.filter(m=>!m.done).slice(0,3).map((m,i) => (
+                {displayProjects[0]?.milestones.filter(m=>!m.done).slice(0,3).map((m,i) => (
                   <div key={i} style={{display:'flex', gap:12, marginBottom:16, padding:'12px', background:'var(--bg)', borderRadius:12}}>
                     <span style={{fontSize:24}}>🎯</span>
                     <div>
@@ -1236,47 +1288,58 @@ function DashboardPage({ user, projects, onProject }) {
           <div>
             <div className="grid-2" style={{marginBottom:24}}>
               <div className="card" style={{padding:28}}>
-                <h3 style={{marginBottom:20}}>📊 Funding by Category</h3>
-                {[['Tech',84],['Music',48],['Film',31],['Fashion',55]].map(([cat, val]) => (
-                  <div key={cat} style={{marginBottom:14}}>
-                    <div style={{display:'flex', justifyContent:'space-between', fontSize:14, marginBottom:6}}>
-                      <span>{cat}</span><span style={{fontWeight:600}}>{fmt(val * 100)}</span>
+                <h3 style={{marginBottom:20}}>📆 Monthly Funding (Last 6 Months)</h3>
+                {analyticsLoading ? (
+                  <p style={{color:'var(--muted)', fontSize:14}}>Loading…</p>
+                ) : (
+                  analytics.monthlyFunding.map((m) => (
+                    <div key={m.month} style={{marginBottom:14}}>
+                      <div style={{display:'flex', justifyContent:'space-between', fontSize:14, marginBottom:6}}>
+                        <span>{m.month}</span><span style={{fontWeight:600}}>{fmt(m.amount)}</span>
+                      </div>
+                      <div className="progress-track">
+                        <div className="progress-fill" style={{width:`${(m.amount/monthlyMax)*100}%`}} />
+                      </div>
                     </div>
-                    <div className="progress-track">
-                      <div className="progress-fill" style={{width:`${val}%`}} />
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
               <div className="card" style={{padding:28}}>
-                <h3 style={{marginBottom:20}}>💬 Engagement Metrics</h3>
-                {[
-                  {label:'Page Views', value:'24,891', change:'+23%'},
-                  {label:'Unique Visitors', value:'8,432', change:'+15%'},
-                  {label:'Comments', value:'342', change:'+41%'},
-                  {label:'Social Shares', value:'1,204', change:'+67%'},
+                <h3 style={{marginBottom:20}}>💬 Key Metrics</h3>
+                {analyticsLoading ? (
+                  <p style={{color:'var(--muted)', fontSize:14}}>Loading…</p>
+                ) : [
+                  {label:'Total Page Views', value: fmtN(analytics.totals.views)},
+                  {label:'Total Backers', value: fmtN(analytics.totals.backers)},
+                  {label:'Conversion Rate', value: `${analytics.totals.conversionRate}%`},
+                  {label:'Total Raised', value: fmt(analytics.totals.raised)},
                 ].map(m => (
                   <div key={m.label} style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, paddingBottom:14, borderBottom:'1px solid var(--border)'}}>
                     <span style={{fontSize:14}}>{m.label}</span>
-                    <div style={{display:'flex', gap:8, alignItems:'center'}}>
-                      <span style={{fontWeight:700}}>{m.value}</span>
-                      <span className="badge badge-green">{m.change}</span>
-                    </div>
+                    <span style={{fontWeight:700}}>{m.value}</span>
                   </div>
                 ))}
               </div>
             </div>
             <div className="card" style={{padding:28}}>
               <h3 style={{marginBottom:20}}>🔄 Conversion Funnel</h3>
-              <div style={{display:'flex', gap:0}}>
-                {[['Visitors','24,891','100%'],['Project Views','12,445','50%'],['Backers','2,879','11.6%'],['Champions','89','0.4%']].map(([label, val, pct], i) => (
-                  <div key={label} style={{flex:1, textAlign:'center', padding:'20px 8px', background:`rgba(232,93,38,${0.08 * (4-i)})`, borderRight: i<3 ? '1px solid var(--border)' : ''}}>
-                    <div style={{fontFamily:'Fraunces, serif', fontSize:24, fontWeight:700}}>{val}</div>
-                    <div style={{fontSize:12, color:'var(--muted)', marginTop:4}}>{label}</div>
-                    <div style={{fontSize:11, color:'var(--accent)', marginTop:2}}>{pct}</div>
-                  </div>
-                ))}
-              </div>
+              {analyticsLoading ? (
+                <p style={{color:'var(--muted)', fontSize:14}}>Loading…</p>
+              ) : (
+                <div style={{display:'flex', gap:0}}>
+                  {[
+                    ['Project Views', fmtN(analytics.totals.views), '100%'],
+                    ['Backers', fmtN(analytics.totals.backers), `${analytics.totals.conversionRate}%`],
+                  ].map(([label, val, pctLabel], i) => (
+                    <div key={label} style={{flex:1, textAlign:'center', padding:'20px 8px', background:`rgba(232,93,38,${0.16 * (2-i)})`, borderRight: i<1 ? '1px solid var(--border)' : ''}}>
+                      <div style={{fontFamily:'Fraunces, serif', fontSize:24, fontWeight:700}}>{val}</div>
+                      <div style={{fontSize:12, color:'var(--muted)', marginTop:4}}>{label}</div>
+                      <div style={{fontSize:11, color:'var(--accent)', marginTop:2}}>{pctLabel}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p style={{fontSize:12, color:'var(--muted)', marginTop:16}}>Views are counted each time someone opens a project page; conversion rate is backers ÷ views.</p>
             </div>
           </div>
         )}
@@ -1287,7 +1350,7 @@ function DashboardPage({ user, projects, onProject }) {
               <button className="btn btn-primary">+ Create New Project</button>
             </div>
             <div style={{display:'flex', flexDirection:'column', gap:16}}>
-              {myProjects.map(p => (
+              {displayProjects.map(p => (
                 <div key={p.id} className="card" style={{padding:24, cursor:'pointer'}} onClick={() => onProject(p)}>
                   <div style={{display:'flex', gap:20, alignItems:'center'}}>
                     <div style={{fontSize:48}}>{p.emoji}</div>
@@ -1319,16 +1382,18 @@ function DashboardPage({ user, projects, onProject }) {
         {activeTab === 'backers' && (
           <div className="card" style={{padding:28}}>
             <h3 style={{marginBottom:20}}>👥 Recent Backers</h3>
-            {['Emma R.','Carlos M.','Priya K.','James W.','Sofia L.','Alex T.'].map((name, i) => (
-              <div key={i} style={{display:'flex', gap:12, alignItems:'center', padding:'14px 0', borderBottom:'1px solid var(--border)'}}>
-                <div className="avatar">{name[0]}</div>
+            {backersLoading && <p style={{color:'var(--muted)', fontSize:14}}>Loading…</p>}
+            {!backersLoading && recentBackers.length === 0 && <p style={{color:'var(--muted)', fontSize:14}}>No backers yet — once someone funds one of your projects, they'll show up here.</p>}
+            {recentBackers.map((b) => (
+              <div key={b._id} style={{display:'flex', gap:12, alignItems:'center', padding:'14px 0', borderBottom:'1px solid var(--border)'}}>
+                <div className="avatar">{(b.anonymous ? 'A' : (b.user?.name?.[0] || '?'))}</div>
                 <div style={{flex:1}}>
-                  <div style={{fontWeight:600}}>{name}</div>
-                  <div style={{fontSize:13, color:'var(--muted)'}}>Backed {i%3===0?'EcoWatch':'Chromaweave'}</div>
+                  <div style={{fontWeight:600}}>{b.anonymous ? 'Anonymous Backer' : (b.user?.name || 'Unknown')}</div>
+                  <div style={{fontSize:13, color:'var(--muted)'}}>Backed {b.projectTitle}</div>
                 </div>
                 <div>
-                  <div style={{fontWeight:700}}>{REWARDS[i%4].icon} ${REWARDS[i%4].amount}</div>
-                  <div style={{fontSize:12, color:'var(--muted)', textAlign:'right'}}>{2+i} days ago</div>
+                  <div style={{fontWeight:700}}>${b.amount}</div>
+                  <div style={{fontSize:12, color:'var(--muted)', textAlign:'right'}}>{new Date(b.createdAt).toLocaleDateString()}</div>
                 </div>
               </div>
             ))}
