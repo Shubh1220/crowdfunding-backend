@@ -25,6 +25,7 @@ const createOrder = async (req, res, next) => {
     if (!razorpay) {
       return res.status(503).json({ message: 'Payments are not configured yet — add RAZORPAY keys to .env' });
     }
+
     const { projectId, amount, rewardId } = req.body;
     if (!projectId || !amount || amount < 1) {
       return res.status(400).json({ message: 'projectId and a valid amount are required' });
@@ -33,11 +34,24 @@ const createOrder = async (req, res, next) => {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ message: 'Project not found' });
 
-    const order = await razorpay.orders.create({
-      amount: Math.round(amount * 100), // paise
-      currency: 'INR',
-      receipt: `proj_${projectId}_${Date.now()}`,
-    });
+    let order;
+    try {
+      order = await razorpay.orders.create({
+        amount: Math.round(amount * 100), // paise
+        currency: 'INR',
+        receipt: `proj_${projectId}_${Date.now()}`,
+      });
+    } catch (rzpErr) {
+      // The Razorpay SDK throws its own error shape (not a plain Error),
+      // usually { statusCode, error: { description, code, ... } }.
+      // Extract the real reason so the person sees something actionable
+      // instead of a generic "Server error".
+      const description = rzpErr?.error?.description || rzpErr?.description || rzpErr?.message;
+      console.error('Razorpay order creation failed:', JSON.stringify(rzpErr, null, 2));
+      const err = new Error(description ? `Razorpay error: ${description}` : 'Could not create payment order');
+      err.statusCode = rzpErr?.statusCode && rzpErr.statusCode < 500 ? rzpErr.statusCode : 502;
+      return next(err);
+    }
 
     const donation = await Donation.create({
       user: req.user._id,
