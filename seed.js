@@ -17,8 +17,6 @@ const run = async () => {
     Donation.deleteMany({}),
   ]);
 
-  await Project.collection.dropIndexes().catch(() => {});
-
   const creators = await User.create([
     { name: 'Priya Sharma', email: 'priya@example.com', password: 'password123', role: 'creator' },
     { name: 'James Okafor', email: 'james@example.com', password: 'password123', role: 'creator' },
@@ -41,6 +39,7 @@ const run = async () => {
       raisedAmount: 84200,
       goalAmount: 100000,
       backersCount: 1243,
+      views: 9820,
       description:
         'A revolutionary solar-powered environmental monitoring device that tracks air quality, temperature, and more in real-time.',
       tags: ['Sustainable', 'IoT', 'Environment'],
@@ -60,6 +59,7 @@ const run = async () => {
       raisedAmount: 47800,
       goalAmount: 60000,
       backersCount: 892,
+      views: 6210,
       description:
         'Let AI be your creative partner. Luminary analyzes your musical style and generates compositions that sound just like you.',
       tags: ['AI', 'Music', 'Creativity'],
@@ -78,6 +78,7 @@ const run = async () => {
       raisedAmount: 31000,
       goalAmount: 50000,
       backersCount: 576,
+      views: 4130,
       description:
         "A breathtaking documentary following the world's last remaining glaciers before climate change erases them forever.",
       tags: ['Documentary', 'Climate', 'Cinema'],
@@ -106,6 +107,33 @@ const run = async () => {
     { project: projects[0]._id, user: backer._id, text: 'This is exactly what we need! Backed at Champion level 🏆' },
     { project: projects[0]._id, user: creators[0]._id, text: 'How does the milestone release system work exactly?' },
   ]);
+
+  // Sample donation history so the Analytics dashboard has real data to
+  // chart immediately, instead of showing all zeros for a brand new account.
+  const sampleDonors = await User.create([
+    { name: 'Alex Chen', email: 'alex.demo@example.com', password: 'password123', role: 'backer' },
+    { name: 'Sara Ibrahim', email: 'sara.demo@example.com', password: 'password123', role: 'backer' },
+    { name: 'Wei Lin', email: 'wei.demo@example.com', password: 'password123', role: 'backer' },
+  ]);
+
+  const donations = [];
+  const amounts = [10, 25, 50, 100, 150, 250, 500];
+  for (let daysAgo = 0; daysAgo < 180; daysAgo += Math.floor(Math.random() * 4) + 1) {
+    const createdAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+    const project = projects[Math.floor(Math.random() * projects.length)];
+    const donor = sampleDonors[Math.floor(Math.random() * sampleDonors.length)];
+    donations.push({
+      user: donor._id,
+      project: project._id,
+      amount: amounts[Math.floor(Math.random() * amounts.length)],
+      paymentStatus: 'paid',
+      razorpayOrderId: `demo_order_${daysAgo}`,
+      razorpayPaymentId: `demo_pay_${daysAgo}`,
+      createdAt,
+      updatedAt: createdAt,
+    });
+  }
+  await Donation.insertMany(donations);
 
   console.log('✅ Seed complete');
   console.log(`   Users: ${creators.length + 1} (login with password123)`);
