@@ -450,7 +450,7 @@ const fmtN = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n);
 // ─── API layer ────────────────────────────────────────────────────────────────
 // Points at the backend built earlier. Change this if you deploy the API
 // somewhere other than localhost (e.g. your Render URL).
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'https://crowdfunding-backend-86r8.onrender.com/api';
 
 async function apiFetch(path, options = {}) {
   const token = localStorage.getItem('ff_token');
