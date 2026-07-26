@@ -1816,7 +1816,12 @@ function FundModal({ project, user, onClose, onFund }) {
     if (!user) { toast('Please log in to back a project', 'error'); return; }
     setLoading(true);
     try {
-      await onFund(project, total, selected?.id);
+      // Only pass a rewardId if it's a real reward stored on this project —
+      // the built-in demo reward tiers (shown when a project has none of
+      // its own) use plain numbers as ids, which aren't valid MongoDB ids
+      // and would make the backend crash trying to save the donation.
+      const hasRealRewards = project.rewards && project.rewards.length > 0;
+      await onFund(project, total, hasRealRewards ? selected?.id : undefined);
       setLoading(false);
       setDone(true);
       toast(`You backed ${project.title} with $${total}! 🎉`, 'success');
